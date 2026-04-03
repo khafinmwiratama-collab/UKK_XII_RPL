@@ -1,0 +1,151 @@
+===============================================================================
+    ENTITY RELATIONSHIP DIAGRAM - APLIKASI PENGADUAN SARANA SEKOLAH
+===============================================================================
+
+DATABASE SCHEMA:
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                           USERS TABLE                                    │
+├─────────────────────────────────────────────────────────────────────────┤
+│  Column Name          │  Type        │  Constraint                       │
+├──────────────────────┼──────────────┼───────────────────────────────────┤
+│  id                  │  BIGINT      │  PRIMARY KEY, AUTO_INCREMENT       │
+│  name                │  VARCHAR     │  NOT NULL                          │
+│  email               │  VARCHAR     │  NOT NULL, UNIQUE                  │
+│  email_verified_at   │  TIMESTAMP   │  NULLABLE                          │
+│  password            │  VARCHAR     │  NOT NULL                          │
+│  role                │  ENUM        │  NOT NULL, DEFAULT 'siswa'         │
+│                      │              │  (Values: 'admin', 'siswa')        │
+│  remember_token      │  VARCHAR     │  NULLABLE                          │
+│  created_at          │  TIMESTAMP   │  NOT NULL                          │
+│  updated_at          │  TIMESTAMP   │  NOT NULL                          │
+└──────────────────────┴──────────────┴───────────────────────────────────┘
+                ▲
+                │
+                │ 1 : N
+                │
+┌──────────────────────────────────────────────────────────────────────────┐
+│                      ASPIRATIONS TABLE                                    │
+├──────────────────────────────────────────────────────────────────────────┤
+│  Column Name         │  Type        │  Constraint                        │
+├─────────────────────┼──────────────┼────────────────────────────────────┤
+│  id                 │  BIGINT      │  PRIMARY KEY, AUTO_INCREMENT        │
+│  user_id            │  BIGINT      │  FOREIGN KEY → users.id             │
+│  category_id        │  BIGINT      │  FOREIGN KEY → categories.id        │
+│  description        │  TEXT        │  NOT NULL                           │
+│  status             │  ENUM        │  NOT NULL                           │
+│                     │              │  DEFAULT 'Menunggu Proses Selesai'  │
+│                     │              │  Values:                            │
+│                     │              │  - 'Menunggu Proses Selesai'        │
+│                     │              │  - 'Diproses'                       │
+│                     │              │  - 'Selesai'                        │
+│  admin_notes        │  TEXT        │  NULLABLE                           │
+│  completed_at       │  TIMESTAMP   │  NULLABLE                           │
+│  created_at         │  TIMESTAMP   │  NOT NULL                           │
+│  updated_at         │  TIMESTAMP   │  NOT NULL                           │
+└─────────────────────┴──────────────┴────────────────────────────────────┘
+                       │
+                       │ N : 1
+                       │
+┌──────────────────────────────────────────────────────────────────────────┐
+│                    CATEGORIES TABLE                                       │
+├──────────────────────────────────────────────────────────────────────────┤
+│  Column Name      │  Type        │  Constraint                            │
+├──────────────────┼──────────────┼────────────────────────────────────────┤
+│  id              │  BIGINT      │  PRIMARY KEY, AUTO_INCREMENT            │
+│  name            │  VARCHAR     │  NOT NULL (max 30 characters)           │
+│  created_at      │  TIMESTAMP   │  NOT NULL                               │
+│  updated_at      │  TIMESTAMP   │  NOT NULL                               │
+└──────────────────┴──────────────┴────────────────────────────────────────┘
+
+===============================================================================
+                          RELATIONAL MODEL
+===============================================================================
+
+┌─────────────┐                              ┌─────────────┐
+│   USERS     │                              │ CATEGORIES  │
+├─────────────┤                              ├─────────────┤
+│ id (PK)     │                              │ id (PK)     │
+│ name        │        ▲                     │ name        │
+│ email       │        │ 1                   └─────────────┘
+│ password    │        │                           ▲
+│ role        │        │                           │
+└─────────────┘        │                           │ 1
+      ▲                │                           │
+      │                │ N                         │
+      │            ┌──────────────┐               │
+      │            │ ASPIRATIONS  │               │
+      ├────────────┤              ├───────────────┘
+      │            │              │
+      │ 1 : N      │ user_id (FK) │
+      │            │ category_id  │ (FK)
+      │            │ description  │
+      │            │ status       │
+      │            │ admin_notes  │
+      │            │ completed_at │
+      └────────────┘──────────────┘
+
+Key Relationships:
+- Users (1) ─────────── (N) Aspirations
+  * One user can have multiple aspirations
+  * One aspiration belongs to one user
+
+- Categories (1) ───── (N) Aspirations
+  * One category can have multiple aspirations
+  * One aspiration belongs to one category
+
+===============================================================================
+                         CARDINALITY RULES
+===============================================================================
+
+Aspiration Cardinality:
+┌────────────────────────────────────────────────────────────────────────┐
+│  Relationship    │  Cardinality  │  Meaning                           │
+├──────────────────┼───────────────┼────────────────────────────────────┤
+│  User-Aspiration │  1 : N        │  One user can create many          │
+│                  │               │  aspirations                       │
+│  Category-       │  1 : N        │  One category can contain many     │
+│  Aspiration      │               │  aspirations                       │
+└────────────────────────────────────────────────────────────────────────┘
+
+Status Flow:
+┌─────────────────────────────────────────────────────────────────────────┐
+│                                                                           │
+│  Menunggu Proses Selesai  ──→  Diproses  ──→  Selesai                │
+│  (Default Status)            (Processed)     (Completed)               │
+│                                              └─→ completed_at updated   │
+│                                                                           │
+└─────────────────────────────────────────────────────────────────────────┘
+
+===============================================================================
+                        DATA TYPE DEFINITIONS
+===============================================================================
+
+Field Type Reference:
+- BIGINT         : Large integer (up to 9,223,372,036,854,775,807)
+- VARCHAR        : Variable-length string (0 to 255 characters)
+- TEXT           : Large text field (up to 65,535 characters)
+- ENUM           : Fixed set of string values
+- TIMESTAMP      : Date and time (Format: YYYY-MM-DD HH:MM:SS)
+- PRIMARY KEY    : Unique identifier for each row
+- FOREIGN KEY    : Reference to another table's primary key
+- NOT NULL       : Field must contain a value
+- NULLABLE       : Field can be empty (NULL)
+- UNIQUE         : Field must contain unique values
+- AUTO_INCREMENT : System auto-generates incrementing numbers
+- DEFAULT        : Default value if not provided
+
+===============================================================================
+                        INDEX STRATEGY
+===============================================================================
+
+Recommended Indexes for Performance:
+┌─────────────────────────────────────────────────────────────────────────┐
+│  Index Name              │  Columns           │  Purpose                │
+├──────────────────────────┼────────────────────┼──────────────────────── │
+│  users_email_unique      │  email             │  Fast email lookup      │
+│  aspirations_user_id     │  user_id           │  User's aspirations     │
+│  aspirations_category_id │  category_id       │  Category aspirations   │
+│  aspirations_status      │  status            │  Status filtering       │
+│  aspirations_created_at  │  created_at        │  Date range queries     │
+└──────────────────────────┴────────────────────┴──────────────────────── │
